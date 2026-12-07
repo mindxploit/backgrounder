@@ -13,11 +13,33 @@
   files, no runtime.
 </p>
 
-## Build
+## Install
+
+From the checkout:
 
 ```sh
-cargo build --release
+cargo install --path . --locked
 ```
+
+This installs `backgrounder` into `~/.cargo/bin`, which is normally already on
+`PATH`. If it is not, add it:
+
+```sh
+export PATH="$HOME/.cargo/bin:$PATH"
+```
+
+On another machine with access to the private repo:
+
+```sh
+cargo install --git ssh://git@github.com/mindxploit/backgrounder.git --locked
+```
+
+Upgrade with `cargo install --path . --locked --force`, and remove with
+`cargo uninstall backgrounder`. After an upgrade, restart the daemon to load
+the new binary.
+
+The binary is self-contained: the menu-bar icon is drawn at runtime, so
+nothing needs to remain in the checkout next to it.
 
 ## Run
 
@@ -86,6 +108,7 @@ menu actions and slider mapping.
 ## Development
 
 ```sh
+cargo build --release
 cargo test
 cargo clippy --all-targets -- -D warnings
 ```
