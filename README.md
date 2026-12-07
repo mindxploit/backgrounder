@@ -49,7 +49,7 @@ paused.
 | `t` | sleep timer: off → 30 → 60 → 90 minutes |
 | `q` / `esc` | quit |
 
-## 🎚️ Sound
+## 🎧 Sound
 
 - **Rain** — deep or light, synthesised from filtered noise and sparse droplets.
 - **Brown noise** — leaky-integrated white noise with a DC blocker; deep brown
@@ -68,15 +68,6 @@ paused.
 Source changes crossfade over 250 ms and volume changes ramp, so there are no
 clicks. Paused playback is silent and does no work.
 
-## 🪶 Footprint
-
-Release build on macOS:
-
-| Mode | Binary | RSS | CPU |
-|---|---|---|---|
-| menu bar (paused) | 1.7 MB | ~38 MB | ~0.0–0.1% |
-| terminal | 1.7 MB | ~13.5 MB | ~0.2–0.4% |
-
 ## 🛠️ Development
 
 ```sh
@@ -84,6 +75,15 @@ cargo build --release
 cargo test
 cargo clippy --all-targets -- -D warnings
 ```
+
+## Footprint
+
+Release build on macOS:
+
+| Mode | Binary | RSS | CPU |
+|---|---|---|---|
+| menu bar (paused) | 1.7 MB | ~38 MB | ~0.0–0.1% |
+| terminal | 1.7 MB | ~13.5 MB | ~0.2–0.4% |
 
 ## 📄 License
 
