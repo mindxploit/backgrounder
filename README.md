@@ -32,14 +32,13 @@ cargo install --git https://github.com/mindxploit/backgrounder.git --locked
 
 | Command | What it does |
 |---|---|
-| `backgrounder start [band]` | start the menu-bar app, paused |
-| `backgrounder play [band]` | start the menu-bar app, playing |
+| `backgrounder start [binaural]` | start the menu-bar app, paused |
+| `backgrounder play [binaural]` | start the menu-bar app, playing |
 | `backgrounder stop` | stop the background instance |
 | `backgrounder tui` | run the terminal interface |
 
 Both `start` and `play` use deep brown noise and accept an optional binaural
-band (default `alpha`). `start` begins paused; `play` starts the sound
-immediately:
+(default `alpha`). `start` begins paused; `play` starts the sound immediately:
 
 ```sh
 backgrounder play beta
@@ -57,7 +56,7 @@ master sliders, or set a sleep timer.
 - **Binaural** — a 200 Hz carrier, one oscillator per ear. The difference
   between the ears is the beat:
 
-| Band | Beat | Useful for |
+| Binaural | Beat | Useful for |
 |---|---|---|
 | Delta | 2.5 Hz | 🌙 deep sleep |
 | Theta | 6 Hz | 🧘 meditation |

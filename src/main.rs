@@ -653,7 +653,7 @@ fn parse_band_arg(args: &[String], index: usize) -> Result<Option<Band>> {
     };
     match Band::from_name(raw) {
         Some(band) => Ok(Some(band)),
-        None => bail!("unknown band '{raw}'; use delta, theta, alpha, beta or gamma"),
+        None => bail!("unknown binaural '{raw}'; use delta, theta, alpha, beta or gamma"),
     }
 }
 
@@ -730,13 +730,13 @@ fn print_help() {
 backgrounder — lightweight background audio for focus, meditation and sleep
 
 USAGE:
-  backgrounder start [band]   run in the macOS menu bar, paused
-  backgrounder play [band]    run in the macOS menu bar, playing
-  backgrounder stop           stop the background instance
-  backgrounder status         check whether it is running
-  backgrounder tui            run the terminal interface
+  backgrounder start [binaural]  run in the macOS menu bar, paused
+  backgrounder play [binaural]   run in the macOS menu bar, playing
+  backgrounder stop              stop the background instance
+  backgrounder status            check whether it is running
+  backgrounder tui               run the terminal interface
 
-band: delta, theta, alpha, beta or gamma (default alpha)
+binaural: delta, theta, alpha, beta or gamma (default alpha)
 
 The background instance shows a frequency icon in the menu bar.
 Click it to play/pause, pick sounds, adjust volumes and set a sleep timer."

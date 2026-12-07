@@ -82,7 +82,7 @@ fn launch(initial_band: Option<Band>, playing: bool) -> Result<()> {
     if let Some(pid) = running_pid() {
         if initial_band.is_some() {
             println!(
-                "backgrounder is already running (pid {pid}); stop it first to change the band"
+                "backgrounder is already running (pid {pid}); stop it first to change the binaural"
             );
         } else {
             println!("backgrounder is already running (pid {pid})");
