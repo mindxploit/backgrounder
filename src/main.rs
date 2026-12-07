@@ -676,7 +676,7 @@ fn run_daemon() -> Result<()> {
 fn print_help() {
     println!(
         "\
-backgrounder — procedural rain + binaural beats
+backgrounder — lightweight background audio for focus, meditation and sleep
 
 USAGE:
   backgrounder start     run in the macOS menu bar (starts paused)

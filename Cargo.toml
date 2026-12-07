@@ -2,7 +2,7 @@
 name = "backgrounder"
 version = "0.1.0"
 edition = "2024"
-description = "Procedural rain and binaural beats in the terminal"
+description = "Lightweight background audio for focus, meditation and sleep: rain, brown noise and binaural beats"
 license = "MIT"
 
 [dependencies]

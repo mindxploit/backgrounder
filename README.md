@@ -5,23 +5,24 @@
 <h1 align="center">backgrounder</h1>
 
 <p align="center">
-  Procedural rain, brown noise and binaural beats in one small Rust binary.
+  Lightweight background audio for focus, meditation and sleep.
 </p>
 
 <p align="center">
-  A macOS menu-bar app with native volume sliders, or a terminal UI. No audio
-  files, no runtime.
+  Procedural rain, brown noise and binaural beats, directly accessible from the
+  macOS menu bar or a terminal UI. One small Rust binary; no audio files, no
+  runtime.
 </p>
 
-## Install
+## 📦 Install
 
 ```sh
 cargo install --git https://github.com/mindxploit/backgrounder.git --locked
 ```
 
-## Run
+## ▶️ Run
 
-| Command | |
+| Command | What it does |
 |---|---|
 | `backgrounder start` | start the menu-bar app |
 | `backgrounder stop` | stop the background instance |
@@ -44,7 +45,7 @@ paused.
 | `t` | sleep timer: off → 30 → 60 → 90 minutes |
 | `q` / `esc` | quit |
 
-## Sound
+## 🎚️ Sound
 
 - **Rain** — deep or light, synthesised from filtered noise and sparse droplets.
 - **Brown noise** — leaky-integrated white noise with a DC blocker; deep brown
@@ -52,7 +53,7 @@ paused.
 - **Binaural** — a 200 Hz carrier, one oscillator per ear. The difference
   between the ears is the beat:
 
-| Band | Beat | |
+| Band | Beat | Useful for |
 |---|---|---|
 | Delta | 2.5 Hz | deep sleep |
 | Theta | 6 Hz | meditation |
@@ -63,7 +64,7 @@ paused.
 Source changes crossfade over 250 ms and volume changes ramp, so there are no
 clicks. Paused playback is silent and does no work.
 
-## Footprint
+## 🪶 Footprint
 
 Release build on macOS:
 
@@ -76,7 +77,7 @@ Built with `cpal`, `tui-realm`, `tray-icon` and Tao. No async runtime. The
 generators are deterministic and tested for finite output, level, DC offset,
 menu actions and slider mapping.
 
-## Development
+## 🛠️ Development
 
 ```sh
 cargo build --release
@@ -84,6 +85,6 @@ cargo test
 cargo clippy --all-targets -- -D warnings
 ```
 
-## License
+## 📄 License
 
 [MIT](LICENSE)
