@@ -46,7 +46,7 @@ enum Id {
     MasterVolume,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Msg {
     Quit,
     Redraw,
@@ -75,153 +75,119 @@ fn band_row(name: &str, hz: &str, purpose: &str) -> Vec<Span<'static>> {
     ]
 }
 
+fn noise_rows() -> Vec<Vec<Span<'static>>> {
+    NoiseKind::ALL
+        .iter()
+        .map(|kind| noise_row(kind.name(), kind.note()))
+        .collect()
+}
+
+fn band_rows() -> Vec<Vec<Span<'static>>> {
+    vec![
+        band_row("delta", "2.5", "deep sleep"),
+        band_row("theta", "6.0", "meditation"),
+        band_row("alpha", "10", "relaxed focus"),
+        band_row("beta", "18", "focused work"),
+        band_row("gamma", "40", "hyperfocus"),
+    ]
+}
+
+fn styled_choice_list(
+    title: &'static str,
+    color: Color,
+    selected: usize,
+    rows: Vec<Vec<Span<'static>>>,
+) -> List {
+    List::default()
+        .borders(
+            Borders::default()
+                .modifiers(BorderType::Rounded)
+                .color(color),
+        )
+        .foreground(TEXT)
+        .inactive(Style::new().fg(INACTIVE))
+        .title(Title::from(title))
+        .highlight_style(Style::new().fg(color).add_modifier(TextModifiers::BOLD))
+        .highlight_str("▸ ")
+        .rewind(true)
+        .scroll(true)
+        .rows(rows)
+        .selected_line(selected)
+}
+
 #[derive(Component)]
-struct NoiseList {
+struct ChoiceList {
     component: List,
+    tab_to: Msg,
 }
 
-impl Default for NoiseList {
-    fn default() -> Self {
+impl ChoiceList {
+    fn noise(selected: usize) -> Self {
         Self {
-            component: List::default()
-                .borders(
-                    Borders::default()
-                        .modifiers(BorderType::Rounded)
-                        .color(ACCENT),
-                )
-                .foreground(TEXT)
-                .inactive(Style::new().fg(INACTIVE))
-                .title(Title::from(" rain "))
-                .highlight_style(Style::new().fg(ACCENT).add_modifier(TextModifiers::BOLD))
-                .highlight_str("▸ ")
-                .rewind(true)
-                .scroll(true)
-                .rows([
-                    noise_row("deep rain", "heavy, low"),
-                    noise_row("light rain", "bright, sparse"),
-                    noise_row("brown noise", "smooth, even"),
-                    noise_row("deep brown", "deeper, wide"),
-                ])
-                .selected_line(3),
+            component: styled_choice_list(" rain ", ACCENT, selected, noise_rows()),
+            tab_to: Msg::FocusBands,
+        }
+    }
+
+    fn binaural(selected: usize) -> Self {
+        Self {
+            component: styled_choice_list(" binaural ", BEAT, selected, band_rows()),
+            tab_to: Msg::FocusNoise,
         }
     }
 }
 
-#[derive(Component)]
-struct BandList {
-    component: List,
-}
-
-impl Default for BandList {
-    fn default() -> Self {
-        Self {
-            component: List::default()
-                .borders(
-                    Borders::default()
-                        .modifiers(BorderType::Rounded)
-                        .color(BEAT),
-                )
-                .foreground(TEXT)
-                .inactive(Style::new().fg(INACTIVE))
-                .title(Title::from(" binaural "))
-                .highlight_style(Style::new().fg(BEAT).add_modifier(TextModifiers::BOLD))
-                .highlight_str("▸ ")
-                .rewind(true)
-                .scroll(true)
-                .rows([
-                    band_row("delta", "2.5", "deep sleep"),
-                    band_row("theta", "6.0", "meditation"),
-                    band_row("alpha", "10", "relaxed focus"),
-                    band_row("beta", "18", "focused work"),
-                    band_row("gamma", "40", "hyperfocus"),
-                ])
-                .selected_line(2),
+impl AppComponent<Msg, NoUserEvent> for ChoiceList {
+    fn on(&mut self, ev: &Event<NoUserEvent>) -> Option<Msg> {
+        if let Some(msg) = shared_key(ev) {
+            return Some(msg);
         }
+        match ev.as_keyboard()? {
+            KeyEvent { code: Key::Up, .. } => {
+                self.perform(Cmd::Move(Direction::Up));
+            }
+            KeyEvent {
+                code: Key::Down, ..
+            } => {
+                self.perform(Cmd::Move(Direction::Down));
+            }
+            KeyEvent { code: Key::Tab, .. } => return Some(self.tab_to),
+            _ => {}
+        }
+        Some(Msg::Redraw)
     }
 }
 
 #[derive(Component)]
-struct NoiseGauge {
+struct VolumeGauge {
     component: Gauge,
 }
 
-impl Default for NoiseGauge {
-    fn default() -> Self {
+impl VolumeGauge {
+    fn new(title: &'static str, color: Color, percent: u8) -> Self {
         Self {
             component: Gauge::default()
                 .borders(
                     Borders::default()
                         .modifiers(BorderType::Rounded)
-                        .color(ACCENT),
+                        .color(color),
                 )
-                .foreground(ACCENT)
-                .label("65%")
-                .progress(0.65)
-                .title(Title::from(" noise volume ").alignment(HorizontalAlignment::Left)),
+                .foreground(color)
+                .label(format!("{percent}%"))
+                .progress(percent as f64 / 100.0)
+                .title(Title::from(title).alignment(HorizontalAlignment::Left)),
         }
     }
 }
 
-impl AppComponent<Msg, NoUserEvent> for NoiseGauge {
+impl AppComponent<Msg, NoUserEvent> for VolumeGauge {
     fn on(&mut self, _: &Event<NoUserEvent>) -> Option<Msg> {
         None
     }
 }
 
-#[derive(Component)]
-struct BeatGauge {
-    component: Gauge,
-}
-
-impl Default for BeatGauge {
-    fn default() -> Self {
-        Self {
-            component: Gauge::default()
-                .borders(
-                    Borders::default()
-                        .modifiers(BorderType::Rounded)
-                        .color(BEAT),
-                )
-                .foreground(BEAT)
-                .label("30%")
-                .progress(0.30)
-                .title(Title::from(" beat volume ").alignment(HorizontalAlignment::Left)),
-        }
-    }
-}
-
-impl AppComponent<Msg, NoUserEvent> for BeatGauge {
-    fn on(&mut self, _: &Event<NoUserEvent>) -> Option<Msg> {
-        None
-    }
-}
-
-#[derive(Component)]
-struct MasterGauge {
-    component: Gauge,
-}
-
-impl Default for MasterGauge {
-    fn default() -> Self {
-        Self {
-            component: Gauge::default()
-                .borders(
-                    Borders::default()
-                        .modifiers(BorderType::Rounded)
-                        .color(MASTER),
-                )
-                .foreground(MASTER)
-                .label("100%")
-                .progress(1.0)
-                .title(Title::from(" master ").alignment(HorizontalAlignment::Left)),
-        }
-    }
-}
-
-impl AppComponent<Msg, NoUserEvent> for MasterGauge {
-    fn on(&mut self, _: &Event<NoUserEvent>) -> Option<Msg> {
-        None
-    }
+fn stepped(value: u8, delta: i16) -> u8 {
+    (value as i16 + delta).clamp(0, 100) as u8
 }
 
 fn shared_key(ev: &Event<NoUserEvent>) -> Option<Msg> {
@@ -263,48 +229,6 @@ fn shared_key(ev: &Event<NoUserEvent>) -> Option<Msg> {
     }
 }
 
-impl AppComponent<Msg, NoUserEvent> for NoiseList {
-    fn on(&mut self, ev: &Event<NoUserEvent>) -> Option<Msg> {
-        if let Some(msg) = shared_key(ev) {
-            return Some(msg);
-        }
-        match ev.as_keyboard()? {
-            KeyEvent { code: Key::Up, .. } => {
-                self.perform(Cmd::Move(Direction::Up));
-            }
-            KeyEvent {
-                code: Key::Down, ..
-            } => {
-                self.perform(Cmd::Move(Direction::Down));
-            }
-            KeyEvent { code: Key::Tab, .. } => return Some(Msg::FocusBands),
-            _ => {}
-        }
-        Some(Msg::Redraw)
-    }
-}
-
-impl AppComponent<Msg, NoUserEvent> for BandList {
-    fn on(&mut self, ev: &Event<NoUserEvent>) -> Option<Msg> {
-        if let Some(msg) = shared_key(ev) {
-            return Some(msg);
-        }
-        match ev.as_keyboard()? {
-            KeyEvent { code: Key::Up, .. } => {
-                self.perform(Cmd::Move(Direction::Up));
-            }
-            KeyEvent {
-                code: Key::Down, ..
-            } => {
-                self.perform(Cmd::Move(Direction::Down));
-            }
-            KeyEvent { code: Key::Tab, .. } => return Some(Msg::FocusNoise),
-            _ => {}
-        }
-        Some(Msg::Redraw)
-    }
-}
-
 struct App {
     app: Application<Id, Msg, NoUserEvent>,
     terminal: CrosstermTerminalAdapter,
@@ -334,20 +258,47 @@ impl App {
             EventListenerCfg::default().crossterm_input_listener(Duration::from_millis(10), 10),
         );
 
-        app.mount(Id::Noise, Box::new(NoiseList::default()), vec![])?;
-        app.mount(Id::Bands, Box::new(BandList::default()), vec![])?;
-        app.mount(Id::NoiseVolume, Box::new(NoiseGauge::default()), vec![])?;
-        app.mount(Id::BeatVolume, Box::new(BeatGauge::default()), vec![])?;
-        app.mount(Id::MasterVolume, Box::new(MasterGauge::default()), vec![])?;
+        let controls = audio.controls();
+        let noise_volume = controls.noise_volume();
+        let beat_volume = controls.beat_volume();
+        let master_volume = controls.master_volume();
+        let noise_selected = controls.noise().index();
+        let band_selected = controls.band().index();
+
+        app.mount(
+            Id::Noise,
+            Box::new(ChoiceList::noise(noise_selected)),
+            vec![],
+        )?;
+        app.mount(
+            Id::Bands,
+            Box::new(ChoiceList::binaural(band_selected)),
+            vec![],
+        )?;
+        app.mount(
+            Id::NoiseVolume,
+            Box::new(VolumeGauge::new(" noise volume ", ACCENT, noise_volume)),
+            vec![],
+        )?;
+        app.mount(
+            Id::BeatVolume,
+            Box::new(VolumeGauge::new(" beat volume ", BEAT, beat_volume)),
+            vec![],
+        )?;
+        app.mount(
+            Id::MasterVolume,
+            Box::new(VolumeGauge::new(" master ", MASTER, master_volume)),
+            vec![],
+        )?;
         app.active(&Id::Noise)?;
 
         Ok(Self {
             app,
             terminal,
             audio,
-            noise_volume: 65,
-            beat_volume: 30,
-            master_volume: 100,
+            noise_volume,
+            beat_volume,
+            master_volume,
             playing: false,
             timer_minutes: 0,
             timer_deadline: None,
@@ -371,43 +322,23 @@ impl App {
             .set_band(Band::from_index(self.selected(Id::Bands)));
     }
 
+    fn set_gauge(&mut self, id: Id, percent: u8) {
+        let _ = self.app.attr(
+            &id,
+            Attribute::Value,
+            AttrValue::Payload(PropPayload::Single(PropValue::F64(percent as f64 / 100.0))),
+        );
+        let _ = self.app.attr(
+            &id,
+            Attribute::Text,
+            AttrValue::String(format!("{percent}%")),
+        );
+    }
+
     fn refresh_gauges(&mut self) {
-        let _ = self.app.attr(
-            &Id::NoiseVolume,
-            Attribute::Value,
-            AttrValue::Payload(PropPayload::Single(PropValue::F64(
-                self.noise_volume as f64 / 100.0,
-            ))),
-        );
-        let _ = self.app.attr(
-            &Id::NoiseVolume,
-            Attribute::Text,
-            AttrValue::String(format!("{}%", self.noise_volume)),
-        );
-        let _ = self.app.attr(
-            &Id::BeatVolume,
-            Attribute::Value,
-            AttrValue::Payload(PropPayload::Single(PropValue::F64(
-                self.beat_volume as f64 / 100.0,
-            ))),
-        );
-        let _ = self.app.attr(
-            &Id::BeatVolume,
-            Attribute::Text,
-            AttrValue::String(format!("{}%", self.beat_volume)),
-        );
-        let _ = self.app.attr(
-            &Id::MasterVolume,
-            Attribute::Value,
-            AttrValue::Payload(PropPayload::Single(PropValue::F64(
-                self.master_volume as f64 / 100.0,
-            ))),
-        );
-        let _ = self.app.attr(
-            &Id::MasterVolume,
-            Attribute::Text,
-            AttrValue::String(format!("{}%", self.master_volume)),
-        );
+        self.set_gauge(Id::NoiseVolume, self.noise_volume);
+        self.set_gauge(Id::BeatVolume, self.beat_volume);
+        self.set_gauge(Id::MasterVolume, self.master_volume);
     }
 
     fn update(&mut self, msg: Msg) {
@@ -437,18 +368,17 @@ impl App {
     }
 
     fn adjust_volume(&mut self, delta: i16) {
-        let on_beats = self.app.focus() == Some(&Id::Bands);
-        if on_beats {
-            self.beat_volume = (self.beat_volume as i16 + delta).clamp(0, 100) as u8;
+        if self.app.focus() == Some(&Id::Bands) {
+            self.beat_volume = stepped(self.beat_volume, delta);
             self.audio.set_beat_volume(self.beat_volume);
         } else {
-            self.noise_volume = (self.noise_volume as i16 + delta).clamp(0, 100) as u8;
+            self.noise_volume = stepped(self.noise_volume, delta);
             self.audio.set_noise_volume(self.noise_volume);
         }
     }
 
     fn adjust_master(&mut self, delta: i16) {
-        self.master_volume = (self.master_volume as i16 + delta).clamp(0, 100) as u8;
+        self.master_volume = stepped(self.master_volume, delta);
         self.audio.set_master_volume(self.master_volume);
     }
 

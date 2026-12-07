@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 
-use crate::dsp::Band;
+use crate::dsp::{Band, DEFAULT_BAND};
 
 fn app_dir() -> PathBuf {
     let home = std::env::var_os("HOME")
@@ -133,7 +133,7 @@ fn launch(initial_band: Option<Band>, playing: bool) -> Result<()> {
             println!(
                 "backgrounder started in the menu bar (pid {pid}, {}, deep brown + {})",
                 if playing { "playing" } else { "paused" },
-                initial_band.unwrap_or(Band::Alpha).name()
+                initial_band.unwrap_or(DEFAULT_BAND).name()
             );
             if playing {
                 println!("click the frequency icon to adjust it");

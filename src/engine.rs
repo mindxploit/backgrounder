@@ -10,7 +10,9 @@ use cpal::{
     SupportedBufferSize,
 };
 
-use crate::dsp::{Band, Binaural, NoiseGenerator, NoiseKind, limit, percent_to_gain};
+use crate::dsp::{
+    Band, Binaural, DEFAULT_BAND, DEFAULT_NOISE, NoiseGenerator, NoiseKind, limit, percent_to_gain,
+};
 
 /// Values written by the UI thread and read by the audio callback.
 /// Atomics only: no locks, no allocation on the real-time path.
@@ -26,8 +28,8 @@ pub struct Controls {
 impl Default for Controls {
     fn default() -> Self {
         Self {
-            noise: AtomicU8::new(NoiseKind::DeepBrown as u8),
-            band: AtomicU8::new(2), // alpha
+            noise: AtomicU8::new(DEFAULT_NOISE as u8),
+            band: AtomicU8::new(DEFAULT_BAND as u8),
             noise_volume: AtomicU8::new(65),
             beat_volume: AtomicU8::new(30),
             master_volume: AtomicU8::new(100),

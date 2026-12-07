@@ -26,7 +26,11 @@ impl NoiseKind {
     ];
 
     pub fn from_index(i: usize) -> Self {
-        Self::ALL.get(i).copied().unwrap_or(Self::DeepRain)
+        Self::ALL.get(i).copied().unwrap_or(DEFAULT_NOISE)
+    }
+
+    pub fn index(self) -> usize {
+        self as usize
     }
 
     pub fn name(self) -> &'static str {
@@ -35,6 +39,15 @@ impl NoiseKind {
             Self::LightRain => "light rain",
             Self::Brown => "brown noise",
             Self::DeepBrown => "deep brown",
+        }
+    }
+
+    pub fn note(self) -> &'static str {
+        match self {
+            Self::DeepRain => "heavy, low",
+            Self::LightRain => "bright, sparse",
+            Self::Brown => "smooth, even",
+            Self::DeepBrown => "deeper, wide",
         }
     }
 
@@ -57,6 +70,9 @@ pub enum Band {
     Gamma,
 }
 
+pub const DEFAULT_NOISE: NoiseKind = NoiseKind::DeepBrown;
+pub const DEFAULT_BAND: Band = Band::Alpha;
+
 impl Band {
     pub const ALL: [Self; 5] = [
         Self::Delta,
@@ -67,7 +83,11 @@ impl Band {
     ];
 
     pub fn from_index(i: usize) -> Self {
-        Self::ALL.get(i).copied().unwrap_or(Self::Alpha)
+        Self::ALL.get(i).copied().unwrap_or(DEFAULT_BAND)
+    }
+
+    pub fn index(self) -> usize {
+        self as usize
     }
 
     pub fn name(self) -> &'static str {
