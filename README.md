@@ -1,0 +1,80 @@
+# backgrounder
+
+▂▄▆█▆▄▂
+
+Procedural rain, brown noise and binaural beats in one small Rust binary. It
+runs as a macOS menu-bar app or a terminal UI. No audio files, no runtime.
+
+## Build
+
+```sh
+cargo build --release
+```
+
+## Run
+
+Background mode (macOS):
+
+```sh
+./target/release/backgrounder start
+./target/release/backgrounder status
+./target/release/backgrounder stop
+```
+
+`start` detaches and begins paused; closing the terminal does not stop it.
+Click the waveform in the menu bar to play, choose a sound, set the volumes, or
+start a 30, 60 or 90 minute sleep timer.
+
+Terminal mode:
+
+```sh
+./target/release/backgrounder tui
+```
+
+Stop the background instance first. The TUI starts paused.
+
+| Key | Action |
+|---|---|
+| `space` / `enter` | play / pause |
+| `tab` | switch the noise or binaural pane |
+| `↑` / `↓` | select a sound |
+| `+` / `-` | volume for the focused pane |
+| `,` / `.` | master volume |
+| `t` | sleep timer: off → 30 → 60 → 90 minutes |
+| `q` / `esc` | quit |
+
+## Sound
+
+- **Rain** — deep or light, synthesised from filtered noise and sparse droplets.
+- **Brown noise** — leaky-integrated white noise with a DC blocker; deep brown
+  adds a low-pass and mid/side width.
+- **Binaural** — a 200 Hz carrier, one oscillator per ear. The difference
+  between the ears is the beat:
+
+| Band | Beat | |
+|---|---|---|
+| Delta | 2.5 Hz | deep sleep |
+| Theta | 6 Hz | meditation |
+| Alpha | 10 Hz | relaxed focus |
+| Beta | 18 Hz | focused work |
+| Gamma | 40 Hz | hyperfocus |
+
+Source changes crossfade over 250 ms and volume changes ramp, so there are no
+clicks. Paused playback is silent and does no work.
+
+## Footprint
+
+Release build on macOS:
+
+| Mode | Binary | RSS | CPU |
+|---|---|---|---|
+| menu bar (paused) | 1.7 MB | ~38 MB | ~0.0–0.1% |
+| terminal | 1.7 MB | ~13.5 MB | ~0.2–0.4% |
+
+Built with `cpal`, `tui-realm`, `tray-icon` and Tao. No async runtime. The
+generators are deterministic and tested for finite output, level, DC offset,
+menu actions and slider mapping.
+
+## License
+
+MIT

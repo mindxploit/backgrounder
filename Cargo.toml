@@ -1,0 +1,26 @@
+[package]
+name = "backgrounder"
+version = "0.1.0"
+edition = "2024"
+description = "Procedural rain and binaural beats in the terminal"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+cpal = "0.18"
+tui-realm-stdlib = "4.1"
+tuirealm = "4.1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+objc2-core-foundation = "0.3"
+objc2-foundation = "0.3"
+tao = "0.37.3"
+tray-icon = { version = "0.26.1", default-features = false }
