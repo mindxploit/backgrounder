@@ -106,7 +106,7 @@ pub fn start() -> Result<()> {
             && process_alive(pid)
         {
             println!("backgrounder started in the menu bar (pid {pid}, paused)");
-            println!("click the \"bg\" item to play and adjust it");
+            println!("click the frequency icon to play and adjust it");
             return Ok(());
         }
         if let Some(status) = child.try_wait().context("could not check the daemon")? {

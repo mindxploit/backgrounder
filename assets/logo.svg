@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="backgrounder">
+  <title>backgrounder</title>
+  <defs>
+    <linearGradient id="surface" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111b20"/>
+      <stop offset="1" stop-color="#0a1013"/>
+    </linearGradient>
+    <linearGradient id="bars" x1="36" y1="0" x2="220" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#72c9b5"/>
+      <stop offset="0.55" stop-color="#9ad8c8"/>
+      <stop offset="1" stop-color="#e2bd84"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="256" height="256" rx="58" fill="url(#surface)"/>
+  <rect x="1" y="1" width="254" height="254" rx="57" fill="none" stroke="#1c2c33" stroke-width="2"/>
+
+  <g fill="url(#bars)">
+    <rect x="36" y="96" width="24" height="64" rx="12"/>
+    <rect x="76" y="64" width="24" height="128" rx="12"/>
+    <rect x="116" y="28" width="24" height="200" rx="12"/>
+    <rect x="156" y="68" width="24" height="120" rx="12"/>
+    <rect x="196" y="100" width="24" height="56" rx="12"/>
+  </g>
+</svg>

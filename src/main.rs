@@ -684,7 +684,7 @@ USAGE:
   backgrounder status    check whether it is running
   backgrounder tui       run the terminal interface
 
-The background instance shows a waveform item in the menu bar.
+The background instance shows a frequency icon in the menu bar.
 Click it to play/pause, pick sounds, adjust volumes and set a sleep timer."
     );
 }

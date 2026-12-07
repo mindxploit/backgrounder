@@ -1,9 +1,17 @@
-# backgrounder
+<p align="center">
+  <img src="assets/logo.svg" width="112" height="112" alt="backgrounder logo">
+</p>
 
-▂▄▆█▆▄▂
+<h1 align="center">backgrounder</h1>
 
-Procedural rain, brown noise and binaural beats in one small Rust binary. It
-runs as a macOS menu-bar app or a terminal UI. No audio files, no runtime.
+<p align="center">
+  Procedural rain, brown noise and binaural beats in one small Rust binary.
+</p>
+
+<p align="center">
+  A macOS menu-bar app with native volume sliders, or a terminal UI. No audio
+  files, no runtime.
+</p>
 
 ## Build
 
@@ -22,8 +30,8 @@ Background mode (macOS):
 ```
 
 `start` detaches and begins paused; closing the terminal does not stop it.
-Click the waveform in the menu bar to play, choose a sound, set the volumes, or
-start a 30, 60 or 90 minute sleep timer.
+Click the frequency icon in the menu bar to play, choose a sound, drag the
+noise / beat / master sliders, or start a 30, 60 or 90 minute sleep timer.
 
 Terminal mode:
 
@@ -75,6 +83,13 @@ Built with `cpal`, `tui-realm`, `tray-icon` and Tao. No async runtime. The
 generators are deterministic and tested for finite output, level, DC offset,
 menu actions and slider mapping.
 
+## Development
+
+```sh
+cargo test
+cargo clippy --all-targets -- -D warnings
+```
+
 ## License
 
-MIT
+[MIT](LICENSE)
