@@ -14,6 +14,10 @@
   runtime.
 </p>
 
+<p align="center">
+  Built with Rust, cpal, tui-realm, tray-icon and Tao. No async runtime.
+</p>
+
 ## 📦 Install
 
 ```sh
@@ -55,11 +59,11 @@ paused.
 
 | Band | Beat | Useful for |
 |---|---|---|
-| Delta | 2.5 Hz | deep sleep |
-| Theta | 6 Hz | meditation |
-| Alpha | 10 Hz | relaxed focus |
-| Beta | 18 Hz | focused work |
-| Gamma | 40 Hz | hyperfocus |
+| Delta | 2.5 Hz | 🌙 deep sleep |
+| Theta | 6 Hz | 🧘 meditation |
+| Alpha | 10 Hz | 🌿 relaxed focus |
+| Beta | 18 Hz | 🎯 focused work |
+| Gamma | 40 Hz | ⚡ hyperfocus |
 
 Source changes crossfade over 250 ms and volume changes ramp, so there are no
 clicks. Paused playback is silent and does no work.
@@ -72,10 +76,6 @@ Release build on macOS:
 |---|---|---|---|
 | menu bar (paused) | 1.7 MB | ~38 MB | ~0.0–0.1% |
 | terminal | 1.7 MB | ~13.5 MB | ~0.2–0.4% |
-
-Built with `cpal`, `tui-realm`, `tray-icon` and Tao. No async runtime. The
-generators are deterministic and tested for finite output, level, DC offset,
-menu actions and slider mapping.
 
 ## 🛠️ Development
 
