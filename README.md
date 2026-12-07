@@ -15,7 +15,11 @@
 </p>
 
 <p align="center">
-  Built with Rust, cpal, tui-realm, tray-icon and Tao. No async runtime.
+  Built with <a href="https://www.rust-lang.org/">Rust</a>,
+  <a href="https://github.com/RustAudio/cpal">cpal</a>,
+  <a href="https://github.com/veeso/tui-realm">tui-realm</a>,
+  <a href="https://github.com/tauri-apps/tray-icon">tray-icon</a> and
+  <a href="https://github.com/tauri-apps/tao">Tao</a>. No async runtime.
 </p>
 
 ## 📦 Install
@@ -28,13 +32,15 @@ cargo install --git https://github.com/mindxploit/backgrounder.git --locked
 
 | Command | What it does |
 |---|---|
-| `backgrounder start` | start the menu-bar app |
+| `backgrounder start [band]` | start the menu-bar app |
 | `backgrounder stop` | stop the background instance |
 | `backgrounder tui` | run the terminal interface |
 
-`start` begins paused; closing the terminal does not stop it. Click the
-frequency icon in the menu bar to play, choose a sound, drag the noise / beat /
-master sliders, or set a sleep timer.
+`start` begins paused on deep brown noise with the selected binaural band
+(default `alpha`); for example, `backgrounder start beta`. Closing the terminal
+does not stop the background instance. Click the frequency icon in the menu bar
+to play, choose a sound, drag the noise / beat / master sliders, or set a sleep
+timer.
 
 ## 🎧 Sound
 

@@ -29,9 +29,12 @@ struct MenuHandles {
     _slider_target: Retained<sliders::VolumeTarget>,
 }
 
-pub fn run() -> Result<()> {
+pub fn run(initial_band: Option<Band>) -> Result<()> {
     let audio = Audio::start()?;
     let controls = audio.controls();
+    if let Some(band) = initial_band {
+        controls.set_band(band);
+    }
 
     let mut event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     event_loop.set_activation_policy(ActivationPolicy::Accessory);
@@ -124,13 +127,14 @@ fn build_menu(controls: Arc<Controls>) -> Result<(Menu, MenuHandles)> {
     menu.append(&play)?;
     menu.append(&PredefinedMenuItem::separator())?;
 
+    let current_noise = controls.noise();
     let noise: [CheckMenuItem; 4] = std::array::from_fn(|i| {
         let kind = NoiseKind::ALL[i];
         CheckMenuItem::with_id(
             format!("noise-{i}"),
             kind.label(),
             true,
-            kind == NoiseKind::DeepRain,
+            kind == current_noise,
             None,
         )
     });
@@ -140,6 +144,7 @@ fn build_menu(controls: Arc<Controls>) -> Result<(Menu, MenuHandles)> {
     }
     menu.append(&noise_menu)?;
 
+    let current_band = controls.band();
     let bands: [CheckMenuItem; 5] = std::array::from_fn(|i| {
         let band = Band::ALL[i];
         CheckMenuItem::with_id(
@@ -151,7 +156,7 @@ fn build_menu(controls: Arc<Controls>) -> Result<(Menu, MenuHandles)> {
                 band.purpose()
             ),
             true,
-            band == Band::Alpha,
+            band == current_band,
             None,
         )
     });

@@ -102,7 +102,7 @@ impl Default for NoiseList {
                     noise_row("brown noise", "smooth, even"),
                     noise_row("deep brown", "deeper, wide"),
                 ])
-                .selected_line(0),
+                .selected_line(3),
         }
     }
 }
@@ -590,11 +590,16 @@ fn main() -> Result<()> {
             print_help();
             Ok(())
         }
-        "start" => start_background(),
+        "start" => {
+            if args.len() > 3 {
+                bail!("usage: backgrounder start [delta|theta|alpha|beta|gamma]");
+            }
+            start_background(parse_band_arg(&args, 2)?)
+        }
         "stop" => stop_background(),
         "status" => status_background(),
         "tui" => run_tui(),
-        "__daemon" => run_daemon(),
+        "__daemon" => run_daemon(parse_band_arg(&args, 2)?),
         other => {
             eprintln!("unknown command: {other}\n");
             print_help();
@@ -633,13 +638,23 @@ fn run_tui() -> Result<()> {
     Ok(())
 }
 
+fn parse_band_arg(args: &[String], index: usize) -> Result<Option<Band>> {
+    let Some(raw) = args.get(index) else {
+        return Ok(None);
+    };
+    match Band::from_name(raw) {
+        Some(band) => Ok(Some(band)),
+        None => bail!("unknown band '{raw}'; use delta, theta, alpha, beta or gamma"),
+    }
+}
+
 #[cfg(target_os = "macos")]
-fn start_background() -> Result<()> {
-    process::start()
+fn start_background(initial_band: Option<Band>) -> Result<()> {
+    process::start(initial_band)
 }
 
 #[cfg(not(target_os = "macos"))]
-fn start_background() -> Result<()> {
+fn start_background(_initial_band: Option<Band>) -> Result<()> {
     bail!("background mode is only available on macOS")
 }
 
@@ -664,12 +679,12 @@ fn status_background() -> Result<()> {
 }
 
 #[cfg(target_os = "macos")]
-fn run_daemon() -> Result<()> {
-    daemon::run()
+fn run_daemon(initial_band: Option<Band>) -> Result<()> {
+    daemon::run(initial_band)
 }
 
 #[cfg(not(target_os = "macos"))]
-fn run_daemon() -> Result<()> {
+fn run_daemon(_initial_band: Option<Band>) -> Result<()> {
     bail!("background mode is only available on macOS")
 }
 
@@ -679,10 +694,12 @@ fn print_help() {
 backgrounder — lightweight background audio for focus, meditation and sleep
 
 USAGE:
-  backgrounder start     run in the macOS menu bar (starts paused)
-  backgrounder stop      stop the background instance
-  backgrounder status    check whether it is running
-  backgrounder tui       run the terminal interface
+  backgrounder start [band]   run in the macOS menu bar (starts paused)
+  backgrounder stop           stop the background instance
+  backgrounder status         check whether it is running
+  backgrounder tui            run the terminal interface
+
+band: delta, theta, alpha, beta or gamma (default alpha)
 
 The background instance shows a frequency icon in the menu bar.
 Click it to play/pause, pick sounds, adjust volumes and set a sleep timer."

@@ -80,6 +80,12 @@ impl Band {
         }
     }
 
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|band| band.name().eq_ignore_ascii_case(name))
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Delta => "Delta",
@@ -472,6 +478,15 @@ mod tests {
         assert_eq!(Band::Alpha.beat_hz(), 10.0);
         assert_eq!(Band::Beta.beat_hz(), 18.0);
         assert_eq!(Band::Gamma.beat_hz(), 40.0);
+    }
+
+    #[test]
+    fn band_names_parse() {
+        for band in Band::ALL {
+            assert_eq!(Band::from_name(band.name()), Some(band));
+            assert_eq!(Band::from_name(&band.name().to_uppercase()), Some(band));
+        }
+        assert_eq!(Band::from_name("nope"), None);
     }
 
     #[test]

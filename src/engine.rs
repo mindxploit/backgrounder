@@ -26,8 +26,8 @@ pub struct Controls {
 impl Default for Controls {
     fn default() -> Self {
         Self {
-            noise: AtomicU8::new(0), // deep rain
-            band: AtomicU8::new(2),  // alpha
+            noise: AtomicU8::new(NoiseKind::DeepBrown as u8),
+            band: AtomicU8::new(2), // alpha
             noise_volume: AtomicU8::new(65),
             beat_volume: AtomicU8::new(30),
             master_volume: AtomicU8::new(100),
@@ -336,4 +336,16 @@ impl DspEngine {
 #[inline]
 fn master_to_gain(percent: u8) -> f32 {
     percent.min(100) as f32 / 100.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_to_wide_brown_and_alpha() {
+        let controls = Controls::default();
+        assert_eq!(controls.noise(), NoiseKind::DeepBrown);
+        assert_eq!(controls.band(), Band::Alpha);
+    }
 }

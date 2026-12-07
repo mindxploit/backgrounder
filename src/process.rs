@@ -10,6 +10,8 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 
+use crate::dsp::Band;
+
 fn app_dir() -> PathBuf {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
@@ -65,9 +67,15 @@ pub fn remove_pid_file() {
     let _ = fs::remove_file(pid_path());
 }
 
-pub fn start() -> Result<()> {
+pub fn start(initial_band: Option<Band>) -> Result<()> {
     if let Some(pid) = running_pid() {
-        println!("backgrounder is already running (pid {pid})");
+        if initial_band.is_some() {
+            println!(
+                "backgrounder is already running (pid {pid}); stop it first to change the band"
+            );
+        } else {
+            println!("backgrounder is already running (pid {pid})");
+        }
         return Ok(());
     }
     let _ = fs::remove_file(pid_path());
@@ -82,8 +90,11 @@ pub fn start() -> Result<()> {
 
     let exe = std::env::current_exe().context("could not find the current executable")?;
     let mut command = Command::new(exe);
+    command.arg("__daemon");
+    if let Some(band) = initial_band {
+        command.arg(band.name());
+    }
     command
-        .arg("__daemon")
         .stdin(Stdio::null())
         .stdout(Stdio::from(log))
         .stderr(Stdio::from(log_err));
@@ -105,7 +116,10 @@ pub fn start() -> Result<()> {
         if let Some(pid) = read_pid()
             && process_alive(pid)
         {
-            println!("backgrounder started in the menu bar (pid {pid}, paused)");
+            println!(
+                "backgrounder started in the menu bar (pid {pid}, paused, deep brown + {})",
+                initial_band.unwrap_or(Band::Alpha).name()
+            );
             println!("click the frequency icon to play and adjust it");
             return Ok(());
         }
