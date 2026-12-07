@@ -596,10 +596,19 @@ fn main() -> Result<()> {
             }
             start_background(parse_band_arg(&args, 2)?)
         }
+        "play" => {
+            if args.len() > 3 {
+                bail!("usage: backgrounder play [delta|theta|alpha|beta|gamma]");
+            }
+            play_background(parse_band_arg(&args, 2)?)
+        }
         "stop" => stop_background(),
         "status" => status_background(),
         "tui" => run_tui(),
-        "__daemon" => run_daemon(parse_band_arg(&args, 2)?),
+        "__daemon" => {
+            let (band, playing) = parse_daemon_args(&args)?;
+            run_daemon(band, playing)
+        }
         other => {
             eprintln!("unknown command: {other}\n");
             print_help();
@@ -648,6 +657,23 @@ fn parse_band_arg(args: &[String], index: usize) -> Result<Option<Band>> {
     }
 }
 
+fn parse_daemon_args(args: &[String]) -> Result<(Option<Band>, bool)> {
+    let mut band = None;
+    let mut playing = false;
+
+    for raw in &args[2..] {
+        if raw == "--play" {
+            playing = true;
+        } else if let Some(parsed) = Band::from_name(raw) {
+            band = Some(parsed);
+        } else {
+            bail!("unknown daemon argument '{raw}'");
+        }
+    }
+
+    Ok((band, playing))
+}
+
 #[cfg(target_os = "macos")]
 fn start_background(initial_band: Option<Band>) -> Result<()> {
     process::start(initial_band)
@@ -655,6 +681,16 @@ fn start_background(initial_band: Option<Band>) -> Result<()> {
 
 #[cfg(not(target_os = "macos"))]
 fn start_background(_initial_band: Option<Band>) -> Result<()> {
+    bail!("background mode is only available on macOS")
+}
+
+#[cfg(target_os = "macos")]
+fn play_background(initial_band: Option<Band>) -> Result<()> {
+    process::play(initial_band)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn play_background(_initial_band: Option<Band>) -> Result<()> {
     bail!("background mode is only available on macOS")
 }
 
@@ -679,12 +715,12 @@ fn status_background() -> Result<()> {
 }
 
 #[cfg(target_os = "macos")]
-fn run_daemon(initial_band: Option<Band>) -> Result<()> {
-    daemon::run(initial_band)
+fn run_daemon(initial_band: Option<Band>, playing: bool) -> Result<()> {
+    daemon::run(initial_band, playing)
 }
 
 #[cfg(not(target_os = "macos"))]
-fn run_daemon(_initial_band: Option<Band>) -> Result<()> {
+fn run_daemon(_initial_band: Option<Band>, _playing: bool) -> Result<()> {
     bail!("background mode is only available on macOS")
 }
 
@@ -694,7 +730,8 @@ fn print_help() {
 backgrounder — lightweight background audio for focus, meditation and sleep
 
 USAGE:
-  backgrounder start [band]   run in the macOS menu bar (starts paused)
+  backgrounder start [band]   run in the macOS menu bar, paused
+  backgrounder play [band]    run in the macOS menu bar, playing
   backgrounder stop           stop the background instance
   backgrounder status         check whether it is running
   backgrounder tui            run the terminal interface

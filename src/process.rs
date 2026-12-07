@@ -68,6 +68,17 @@ pub fn remove_pid_file() {
 }
 
 pub fn start(initial_band: Option<Band>) -> Result<()> {
+    launch(initial_band, false)
+}
+
+pub fn play(initial_band: Option<Band>) -> Result<()> {
+    if running_pid().is_some() {
+        stop()?;
+    }
+    launch(initial_band, true)
+}
+
+fn launch(initial_band: Option<Band>, playing: bool) -> Result<()> {
     if let Some(pid) = running_pid() {
         if initial_band.is_some() {
             println!(
@@ -91,6 +102,9 @@ pub fn start(initial_band: Option<Band>) -> Result<()> {
     let exe = std::env::current_exe().context("could not find the current executable")?;
     let mut command = Command::new(exe);
     command.arg("__daemon");
+    if playing {
+        command.arg("--play");
+    }
     if let Some(band) = initial_band {
         command.arg(band.name());
     }
@@ -117,10 +131,15 @@ pub fn start(initial_band: Option<Band>) -> Result<()> {
             && process_alive(pid)
         {
             println!(
-                "backgrounder started in the menu bar (pid {pid}, paused, deep brown + {})",
+                "backgrounder started in the menu bar (pid {pid}, {}, deep brown + {})",
+                if playing { "playing" } else { "paused" },
                 initial_band.unwrap_or(Band::Alpha).name()
             );
-            println!("click the frequency icon to play and adjust it");
+            if playing {
+                println!("click the frequency icon to adjust it");
+            } else {
+                println!("click the frequency icon to play and adjust it");
+            }
             return Ok(());
         }
         if let Some(status) = child.try_wait().context("could not check the daemon")? {

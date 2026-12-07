@@ -32,15 +32,22 @@ cargo install --git https://github.com/mindxploit/backgrounder.git --locked
 
 | Command | What it does |
 |---|---|
-| `backgrounder start [band]` | start the menu-bar app |
+| `backgrounder start [band]` | start the menu-bar app, paused |
+| `backgrounder play [band]` | start the menu-bar app, playing |
 | `backgrounder stop` | stop the background instance |
 | `backgrounder tui` | run the terminal interface |
 
-`start` begins paused on deep brown noise with the selected binaural band
-(default `alpha`); for example, `backgrounder start beta`. Closing the terminal
-does not stop the background instance. Click the frequency icon in the menu bar
-to play, choose a sound, drag the noise / beat / master sliders, or set a sleep
-timer.
+Both `start` and `play` use deep brown noise and accept an optional binaural
+band (default `alpha`). `start` begins paused; `play` starts the sound
+immediately:
+
+```sh
+backgrounder play beta
+```
+
+Closing the terminal does not stop the background instance. Click the frequency
+icon in the menu bar to play/pause, choose a sound, drag the noise / beat /
+master sliders, or set a sleep timer.
 
 ## 🎧 Sound
 

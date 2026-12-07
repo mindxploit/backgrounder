@@ -29,11 +29,14 @@ struct MenuHandles {
     _slider_target: Retained<sliders::VolumeTarget>,
 }
 
-pub fn run(initial_band: Option<Band>) -> Result<()> {
+pub fn run(initial_band: Option<Band>, playing: bool) -> Result<()> {
     let audio = Audio::start()?;
     let controls = audio.controls();
     if let Some(band) = initial_band {
         controls.set_band(band);
+    }
+    if playing {
+        controls.set_playing(true);
     }
 
     let mut event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
