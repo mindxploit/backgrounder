@@ -36,19 +36,6 @@ cargo install --git https://github.com/mindxploit/backgrounder.git --locked
 frequency icon in the menu bar to play, choose a sound, drag the noise / beat /
 master sliders, or set a sleep timer.
 
-Stop the background instance before running `backgrounder tui`. The TUI starts
-paused.
-
-| Key | Action |
-|---|---|
-| `space` / `enter` | play / pause |
-| `tab` | switch the noise or binaural pane |
-| `↑` / `↓` | select a sound |
-| `+` / `-` | volume for the focused pane |
-| `,` / `.` | master volume |
-| `t` | sleep timer: off → 30 → 60 → 90 minutes |
-| `q` / `esc` | quit |
-
 ## 🎧 Sound
 
 - **Rain** — deep or light, synthesised from filtered noise and sparse droplets.
