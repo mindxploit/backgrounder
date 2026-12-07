@@ -13,59 +13,26 @@
   files, no runtime.
 </p>
 
-## Install and run
-
-From the checkout, install the binary once:
+## Install
 
 ```sh
-cargo install --path . --locked
+cargo install --git https://github.com/mindxploit/backgrounder.git --locked
 ```
 
-Then start it from any directory:
+## Run
 
-```sh
-backgrounder start
-```
+| Command | |
+|---|---|
+| `backgrounder start` | start the menu-bar app |
+| `backgrounder stop` | stop the background instance |
+| `backgrounder tui` | run the terminal interface |
 
-`cargo install` places `backgrounder` in `~/.cargo/bin`, which is normally
-already on `PATH`. If it is not:
+`start` begins paused; closing the terminal does not stop it. Click the
+frequency icon in the menu bar to play, choose a sound, drag the noise / beat /
+master sliders, or set a sleep timer.
 
-```sh
-export PATH="$HOME/.cargo/bin:$PATH"
-```
-
-The checkout is not needed after this point: the menu-bar icon is generated at
-runtime and state lives in `~/Library/Application Support/backgrounder`.
-
-On another machine with access to the private repo:
-
-```sh
-cargo install --git ssh://git@github.com/mindxploit/backgrounder.git --locked
-```
-
-Upgrade with `cargo install --path . --locked --force`, and remove with
-`cargo uninstall backgrounder`. After an upgrade, restart the daemon with
-`backgrounder stop && backgrounder start` to load the new binary.
-
-## Menu bar
-
-```sh
-backgrounder start
-backgrounder status
-backgrounder stop
-```
-
-`start` detaches and begins paused; closing the terminal does not stop it.
-Click the frequency icon in the menu bar to play, choose a sound, drag the
-noise / beat / master sliders, or start a 30, 60 or 90 minute sleep timer.
-
-## Terminal
-
-```sh
-backgrounder tui
-```
-
-Stop the background instance first. The TUI starts paused.
+Stop the background instance before running `backgrounder tui`. The TUI starts
+paused.
 
 | Key | Action |
 |---|---|
