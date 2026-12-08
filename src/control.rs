@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
 
-use crate::dsp::{Band, NoiseKind};
+use crate::dsp::{Band, DEFAULT_BAND, DEFAULT_NOISE, NoiseKind};
 use crate::engine::{AudioState, Controls};
 use crate::process;
 
@@ -78,6 +78,18 @@ impl Client {
         }
     }
 
+    pub fn apply_state(&mut self, state: AudioState) -> Result<()> {
+        self.send(&format!("noise {}", state.noise.index()))?;
+        self.send(&format!("band {}", state.band.index()))?;
+        self.send(&format!("noise_volume {}", state.noise_volume))?;
+        self.send(&format!("beat_volume {}", state.beat_volume))?;
+        self.send(&format!("master_volume {}", state.master_volume))?;
+        if state.playing {
+            self.send("play")?;
+        }
+        Ok(())
+    }
+
     fn request(&mut self, command: &str) -> Result<String> {
         writeln!(self.writer, "{command}").context("could not write to the control socket")?;
         self.writer
@@ -138,11 +150,11 @@ fn apply(command: &str, controls: &Controls) -> Result<String> {
         "status" => Ok(state_wire(AudioState::from_controls(controls))),
         "play" => {
             controls.set_playing(true);
-            Ok("ok".into())
+            ok()
         }
         "pause" => {
             controls.set_playing(false);
-            Ok("ok".into())
+            ok()
         }
         "noise" => {
             let index = parse_argument::<usize>(argument)?;
@@ -151,7 +163,7 @@ fn apply(command: &str, controls: &Controls) -> Result<String> {
                 .copied()
                 .ok_or_else(|| anyhow!("unknown noise index {index}"))?;
             controls.set_noise(kind);
-            Ok("ok".into())
+            ok()
         }
         "band" => {
             let index = parse_argument::<usize>(argument)?;
@@ -160,23 +172,23 @@ fn apply(command: &str, controls: &Controls) -> Result<String> {
                 .copied()
                 .ok_or_else(|| anyhow!("unknown binaural index {index}"))?;
             controls.set_band(band);
-            Ok("ok".into())
+            ok()
         }
-        "noise_volume" => {
-            controls.set_noise_volume(parse_argument(argument)?);
-            Ok("ok".into())
-        }
-        "beat_volume" => {
-            controls.set_beat_volume(parse_argument(argument)?);
-            Ok("ok".into())
-        }
-        "master_volume" => {
-            controls.set_master_volume(parse_argument(argument)?);
-            Ok("ok".into())
-        }
+        "noise_volume" => set_volume(argument, |value| controls.set_noise_volume(value)),
+        "beat_volume" => set_volume(argument, |value| controls.set_beat_volume(value)),
+        "master_volume" => set_volume(argument, |value| controls.set_master_volume(value)),
         "" => bail!("empty command"),
         other => bail!("unknown command: {other}"),
     }
+}
+
+fn ok() -> Result<String> {
+    Ok("ok".into())
+}
+
+fn set_volume(argument: Option<&str>, set: impl FnOnce(u8)) -> Result<String> {
+    set(parse_argument(argument)?);
+    ok()
 }
 
 fn parse_argument<T>(argument: Option<&str>) -> Result<T>
@@ -202,38 +214,33 @@ fn state_wire(state: AudioState) -> String {
 }
 
 fn parse_state(line: &str) -> Option<AudioState> {
-    let mut playing = None;
-    let mut noise = None;
-    let mut band = None;
-    let mut noise_volume = None;
-    let mut beat_volume = None;
-    let mut master_volume = None;
+    let mut state = AudioState {
+        playing: false,
+        noise: DEFAULT_NOISE,
+        band: DEFAULT_BAND,
+        noise_volume: 0,
+        beat_volume: 0,
+        master_volume: 0,
+    };
 
     for field in line.split_whitespace() {
         let (key, value) = field.split_once('=')?;
         match key {
-            "playing" => playing = Some(value.parse::<u8>().ok()? != 0),
+            "playing" => state.playing = value.parse::<u8>().ok()? != 0,
             "noise" => {
-                noise = NoiseKind::ALL.get(value.parse::<usize>().ok()?).copied();
+                state.noise = NoiseKind::ALL.get(value.parse::<usize>().ok()?).copied()?;
             }
             "band" => {
-                band = Band::ALL.get(value.parse::<usize>().ok()?).copied();
+                state.band = Band::ALL.get(value.parse::<usize>().ok()?).copied()?;
             }
-            "noise_volume" => noise_volume = Some(value.parse().ok()?),
-            "beat_volume" => beat_volume = Some(value.parse().ok()?),
-            "master_volume" => master_volume = Some(value.parse().ok()?),
+            "noise_volume" => state.noise_volume = value.parse().ok()?,
+            "beat_volume" => state.beat_volume = value.parse().ok()?,
+            "master_volume" => state.master_volume = value.parse().ok()?,
             _ => return None,
         }
     }
 
-    Some(AudioState {
-        playing: playing?,
-        noise: noise?,
-        band: band?,
-        noise_volume: noise_volume?,
-        beat_volume: beat_volume?,
-        master_volume: master_volume?,
-    })
+    Some(state)
 }
 
 #[cfg(test)]

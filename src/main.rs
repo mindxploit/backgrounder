@@ -195,6 +195,15 @@ fn stepped(value: u8, delta: i16) -> u8 {
     (value as i16 + delta).clamp(0, 100) as u8
 }
 
+fn update_if_changed<T: PartialEq>(slot: &mut T, value: T) -> bool {
+    if *slot == value {
+        false
+    } else {
+        *slot = value;
+        true
+    }
+}
+
 fn shared_key(ev: &Event<NoUserEvent>) -> Option<Msg> {
     match ev.as_keyboard()? {
         KeyEvent { code: Key::Tab, .. } => None,
@@ -407,14 +416,14 @@ impl App {
         {
             process::start_quiet(None)?;
             let mut client = control::Client::connect()?;
-            client.send(&format!("noise {}", self.selected(Id::Noise)))?;
-            client.send(&format!("band {}", self.selected(Id::Bands)))?;
-            client.send(&format!("noise_volume {}", self.noise_volume))?;
-            client.send(&format!("beat_volume {}", self.beat_volume))?;
-            client.send(&format!("master_volume {}", self.master_volume))?;
-            if self.playing {
-                client.send("play")?;
-            }
+            client.apply_state(AudioState {
+                playing: self.playing,
+                noise: NoiseKind::from_index(self.selected(Id::Noise)),
+                band: Band::from_index(self.selected(Id::Bands)),
+                noise_volume: self.noise_volume,
+                beat_volume: self.beat_volume,
+                master_volume: self.master_volume,
+            })?;
         }
 
         #[cfg(not(target_os = "macos"))]
@@ -436,49 +445,30 @@ impl App {
     }
 
     fn apply_state(&mut self, state: AudioState) {
-        let mut changed = false;
+        let mut changed = update_if_changed(&mut self.playing, state.playing)
+            | update_if_changed(&mut self.noise_volume, state.noise_volume)
+            | update_if_changed(&mut self.beat_volume, state.beat_volume)
+            | update_if_changed(&mut self.master_volume, state.master_volume);
 
-        if self.playing != state.playing {
-            self.playing = state.playing;
-            changed = true;
-        }
-        if self.noise_volume != state.noise_volume {
-            self.noise_volume = state.noise_volume;
-            changed = true;
-        }
-        if self.beat_volume != state.beat_volume {
-            self.beat_volume = state.beat_volume;
-            changed = true;
-        }
-        if self.master_volume != state.master_volume {
-            self.master_volume = state.master_volume;
-            changed = true;
-        }
-
-        let noise_index = state.noise.index();
-        if self.selected(Id::Noise) != noise_index {
-            let _ = self.app.attr(
-                &Id::Noise,
-                Attribute::Value,
-                AttrValue::Payload(PropPayload::Single(PropValue::Usize(noise_index))),
-            );
-            changed = true;
-        }
-
-        let band_index = state.band.index();
-        if self.selected(Id::Bands) != band_index {
-            let _ = self.app.attr(
-                &Id::Bands,
-                Attribute::Value,
-                AttrValue::Payload(PropPayload::Single(PropValue::Usize(band_index))),
-            );
-            changed = true;
-        }
+        changed |= self.select_choice(Id::Noise, state.noise.index());
+        changed |= self.select_choice(Id::Bands, state.band.index());
 
         if changed {
             self.refresh_gauges();
             self.redraw = true;
         }
+    }
+
+    fn select_choice(&mut self, id: Id, index: usize) -> bool {
+        if self.selected(id) == index {
+            return false;
+        }
+        let _ = self.app.attr(
+            &id,
+            Attribute::Value,
+            AttrValue::Payload(PropPayload::Single(PropValue::Usize(index))),
+        );
+        true
     }
 
     fn cycle_timer(&mut self) {

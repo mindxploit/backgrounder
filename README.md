@@ -43,6 +43,9 @@ cargo install --git https://github.com/mindxploit/backgrounder.git --locked
 restarting it; inside the TUI, `d` detaches and leaves it running, while `q`
 quits the app.
 
+The menu bar exposes play/pause, noise and binaural selection, three volume
+sliders and a sleep timer.
+
 ## 🎧 Sound
 
 - **Rain** — deep or light, synthesised from filtered noise and sparse droplets.

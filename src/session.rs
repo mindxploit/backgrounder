@@ -2,6 +2,7 @@
 
 use anyhow::Result;
 
+use crate::dsp::{Band, NoiseKind};
 use crate::engine::{Audio, AudioState};
 
 #[cfg(target_os = "macos")]
@@ -54,68 +55,51 @@ impl Session {
     }
 
     pub fn set_playing(&mut self, playing: bool) {
-        #[cfg(target_os = "macos")]
-        if let Some(remote) = self.remote.as_mut() {
-            let _ = remote.send(if playing { "play" } else { "pause" });
-            return;
-        }
-        if let Some(local) = self.local.as_ref() {
-            local.set_playing(playing);
-        }
+        let command = if playing { "play" } else { "pause" }.to_string();
+        self.dispatch(command, |audio| audio.set_playing(playing));
     }
 
-    pub fn set_noise(&mut self, kind: crate::dsp::NoiseKind) {
-        #[cfg(target_os = "macos")]
-        if let Some(remote) = self.remote.as_mut() {
-            let _ = remote.send(&format!("noise {}", kind.index()));
-            return;
-        }
-        if let Some(local) = self.local.as_ref() {
-            local.set_noise(kind);
-        }
+    pub fn set_noise(&mut self, kind: NoiseKind) {
+        self.dispatch(format!("noise {}", kind.index()), |audio| {
+            audio.set_noise(kind);
+        });
     }
 
-    pub fn set_band(&mut self, band: crate::dsp::Band) {
-        #[cfg(target_os = "macos")]
-        if let Some(remote) = self.remote.as_mut() {
-            let _ = remote.send(&format!("band {}", band.index()));
-            return;
-        }
-        if let Some(local) = self.local.as_ref() {
-            local.set_band(band);
-        }
+    pub fn set_band(&mut self, band: Band) {
+        self.dispatch(format!("band {}", band.index()), |audio| {
+            audio.set_band(band);
+        });
     }
 
     pub fn set_noise_volume(&mut self, percent: u8) {
-        #[cfg(target_os = "macos")]
-        if let Some(remote) = self.remote.as_mut() {
-            let _ = remote.send(&format!("noise_volume {percent}"));
-            return;
-        }
-        if let Some(local) = self.local.as_ref() {
-            local.set_noise_volume(percent);
-        }
+        self.dispatch(format!("noise_volume {percent}"), |audio| {
+            audio.set_noise_volume(percent);
+        });
     }
 
     pub fn set_beat_volume(&mut self, percent: u8) {
-        #[cfg(target_os = "macos")]
-        if let Some(remote) = self.remote.as_mut() {
-            let _ = remote.send(&format!("beat_volume {percent}"));
-            return;
-        }
-        if let Some(local) = self.local.as_ref() {
-            local.set_beat_volume(percent);
-        }
+        self.dispatch(format!("beat_volume {percent}"), |audio| {
+            audio.set_beat_volume(percent);
+        });
     }
 
     pub fn set_master_volume(&mut self, percent: u8) {
+        self.dispatch(format!("master_volume {percent}"), |audio| {
+            audio.set_master_volume(percent);
+        });
+    }
+
+    fn dispatch(&mut self, command: String, local: impl FnOnce(&Audio)) {
         #[cfg(target_os = "macos")]
         if let Some(remote) = self.remote.as_mut() {
-            let _ = remote.send(&format!("master_volume {percent}"));
+            let _ = remote.send(&command);
             return;
         }
-        if let Some(local) = self.local.as_ref() {
-            local.set_master_volume(percent);
+        #[cfg(not(target_os = "macos"))]
+        let _ = command;
+
+        if let Some(audio) = self.local.as_ref() {
+            local(audio);
         }
     }
 
