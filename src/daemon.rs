@@ -4,7 +4,6 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use objc2::rc::Retained;
 use tao::event::{Event, StartCause};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::platform::macos::{ActivationPolicy, EventLoopExtMacOS};
@@ -13,11 +12,11 @@ use tray_icon::{TrayIcon, TrayIconBuilder};
 
 use crate::dsp::{Band, NoiseKind};
 use crate::engine::{Audio, Controls};
-use crate::process;
-use crate::sliders;
+use crate::{control, process, sliders};
 
 enum UserEvent {
     Menu(MenuEvent),
+    Refresh,
 }
 
 struct MenuHandles {
@@ -26,7 +25,7 @@ struct MenuHandles {
     noise: [CheckMenuItem; 4],
     bands: [CheckMenuItem; 5],
     timer: [CheckMenuItem; 4],
-    _slider_target: Retained<sliders::VolumeTarget>,
+    volume_sliders: sliders::VolumeSliders,
 }
 
 pub fn run(initial_band: Option<Band>, playing: bool) -> Result<()> {
@@ -47,6 +46,14 @@ pub fn run(initial_band: Option<Band>, playing: bool) -> Result<()> {
     MenuEvent::set_event_handler(Some(move |event| {
         let _ = proxy.send_event(UserEvent::Menu(event));
     }));
+
+    let control_proxy = event_loop.create_proxy();
+    control::serve(
+        controls.clone(),
+        Arc::new(move || {
+            let _ = control_proxy.send_event(UserEvent::Refresh);
+        }),
+    )?;
 
     let (menu, handles) = build_menu(controls.clone())?;
     let mut tray: Option<TrayIcon> = None;
@@ -99,6 +106,9 @@ pub fn run(initial_band: Option<Band>, playing: bool) -> Result<()> {
                     *control_flow = ControlFlow::Exit;
                     return;
                 }
+                refresh(&handles, &controls, timer_minutes);
+            }
+            Event::UserEvent(UserEvent::Refresh) => {
                 refresh(&handles, &controls, timer_minutes);
             }
             Event::LoopDestroyed => {
@@ -171,7 +181,7 @@ fn build_menu(controls: Arc<Controls>) -> Result<(Menu, MenuHandles)> {
 
     let volumes = MenuItem::new("Volumes", false, None);
     menu.append(&volumes)?;
-    let slider_target = sliders::install(&menu, controls)?;
+    let volume_sliders = sliders::install(&menu, controls)?;
     menu.append(&PredefinedMenuItem::separator())?;
 
     let labels = ["Off", "30 minutes", "60 minutes", "90 minutes"];
@@ -202,7 +212,7 @@ fn build_menu(controls: Arc<Controls>) -> Result<(Menu, MenuHandles)> {
             noise,
             bands,
             timer,
-            _slider_target: slider_target,
+            volume_sliders,
         },
     ))
 }
@@ -212,6 +222,7 @@ fn refresh(handles: &MenuHandles, controls: &Controls, timer_minutes: u8) {
     handles
         .play
         .set_text(if playing { "Pause" } else { "Play" });
+    handles.volume_sliders.sync(controls);
     handles.status.set_text(format!(
         "{} · {} + {}",
         if playing { "Playing" } else { "Paused" },

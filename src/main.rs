@@ -2,9 +2,12 @@ mod dsp;
 mod engine;
 
 #[cfg(target_os = "macos")]
+mod control;
+#[cfg(target_os = "macos")]
 mod daemon;
 #[cfg(target_os = "macos")]
 mod process;
+mod session;
 #[cfg(target_os = "macos")]
 mod sliders;
 
@@ -28,7 +31,8 @@ use tuirealm::state::{State, StateValue};
 use tuirealm::terminal::{CrosstermTerminalAdapter, TerminalAdapter};
 
 use dsp::{Band, NoiseKind};
-use engine::Audio;
+use engine::AudioState;
+use session::Session;
 
 const ACCENT: Color = Color::Rgb(120, 205, 185);
 const BEAT: Color = Color::Rgb(150, 170, 235);
@@ -58,6 +62,7 @@ enum Msg {
     MasterUp,
     MasterDown,
     CycleTimer,
+    Detach,
 }
 
 fn noise_row(name: &str, note: &str) -> Vec<Span<'static>> {
@@ -225,6 +230,10 @@ fn shared_key(ev: &Event<NoUserEvent>) -> Option<Msg> {
             code: Key::Char('t'),
             ..
         } => Some(Msg::CycleTimer),
+        KeyEvent {
+            code: Key::Char('d'),
+            ..
+        } => Some(Msg::Detach),
         _ => None,
     }
 }
@@ -232,7 +241,7 @@ fn shared_key(ev: &Event<NoUserEvent>) -> Option<Msg> {
 struct App {
     app: Application<Id, Msg, NoUserEvent>,
     terminal: CrosstermTerminalAdapter,
-    audio: Audio,
+    audio: Session,
     noise_volume: u8,
     beat_volume: u8,
     master_volume: u8,
@@ -240,15 +249,16 @@ struct App {
     timer_minutes: u8,
     timer_deadline: Option<Instant>,
     last_timer_secs: Option<u64>,
+    last_remote_sync: Instant,
     redraw: bool,
     quit: bool,
+    detached: bool,
 }
 
 impl App {
     fn new() -> Result<Self> {
-        // Start audio before touching the terminal, so a missing device
-        // simply exits without leaving the screen in a weird state.
-        let audio = Audio::start()?;
+        // Connect to the daemon when it is running, otherwise start local audio.
+        let (audio, state) = Session::start()?;
 
         let mut terminal = CrosstermTerminalAdapter::new()?;
         terminal.enable_raw_mode()?;
@@ -258,12 +268,11 @@ impl App {
             EventListenerCfg::default().crossterm_input_listener(Duration::from_millis(10), 10),
         );
 
-        let controls = audio.controls();
-        let noise_volume = controls.noise_volume();
-        let beat_volume = controls.beat_volume();
-        let master_volume = controls.master_volume();
-        let noise_selected = controls.noise().index();
-        let band_selected = controls.band().index();
+        let noise_volume = state.noise_volume;
+        let beat_volume = state.beat_volume;
+        let master_volume = state.master_volume;
+        let noise_selected = state.noise.index();
+        let band_selected = state.band.index();
 
         app.mount(
             Id::Noise,
@@ -299,12 +308,14 @@ impl App {
             noise_volume,
             beat_volume,
             master_volume,
-            playing: false,
+            playing: state.playing,
             timer_minutes: 0,
             timer_deadline: None,
             last_timer_secs: None,
+            last_remote_sync: Instant::now(),
             redraw: true,
             quit: false,
+            detached: false,
         })
     }
 
@@ -315,7 +326,7 @@ impl App {
         }
     }
 
-    fn sync_selection(&self) {
+    fn sync_selection(&mut self) {
         self.audio
             .set_noise(NoiseKind::from_index(self.selected(Id::Noise)));
         self.audio
@@ -360,6 +371,9 @@ impl App {
             Msg::MasterUp => self.adjust_master(5),
             Msg::MasterDown => self.adjust_master(-5),
             Msg::CycleTimer => self.cycle_timer(),
+            Msg::Detach => {
+                let _ = self.detach();
+            }
         }
 
         self.sync_selection();
@@ -380,6 +394,91 @@ impl App {
     fn adjust_master(&mut self, delta: i16) {
         self.master_volume = stepped(self.master_volume, delta);
         self.audio.set_master_volume(self.master_volume);
+    }
+
+    fn detach(&mut self) -> Result<()> {
+        if self.audio.is_remote() {
+            self.detached = true;
+            self.quit = true;
+            return Ok(());
+        }
+
+        #[cfg(target_os = "macos")]
+        {
+            process::start_quiet(None)?;
+            let mut client = control::Client::connect()?;
+            client.send(&format!("noise {}", self.selected(Id::Noise)))?;
+            client.send(&format!("band {}", self.selected(Id::Bands)))?;
+            client.send(&format!("noise_volume {}", self.noise_volume))?;
+            client.send(&format!("beat_volume {}", self.beat_volume))?;
+            client.send(&format!("master_volume {}", self.master_volume))?;
+            if self.playing {
+                client.send("play")?;
+            }
+        }
+
+        #[cfg(not(target_os = "macos"))]
+        bail!("detach is only available on macOS");
+
+        self.detached = true;
+        self.quit = true;
+        Ok(())
+    }
+
+    fn poll_remote(&mut self) {
+        if self.last_remote_sync.elapsed() < Duration::from_millis(500) {
+            return;
+        }
+        self.last_remote_sync = Instant::now();
+        if let Some(state) = self.audio.poll() {
+            self.apply_state(state);
+        }
+    }
+
+    fn apply_state(&mut self, state: AudioState) {
+        let mut changed = false;
+
+        if self.playing != state.playing {
+            self.playing = state.playing;
+            changed = true;
+        }
+        if self.noise_volume != state.noise_volume {
+            self.noise_volume = state.noise_volume;
+            changed = true;
+        }
+        if self.beat_volume != state.beat_volume {
+            self.beat_volume = state.beat_volume;
+            changed = true;
+        }
+        if self.master_volume != state.master_volume {
+            self.master_volume = state.master_volume;
+            changed = true;
+        }
+
+        let noise_index = state.noise.index();
+        if self.selected(Id::Noise) != noise_index {
+            let _ = self.app.attr(
+                &Id::Noise,
+                Attribute::Value,
+                AttrValue::Payload(PropPayload::Single(PropValue::Usize(noise_index))),
+            );
+            changed = true;
+        }
+
+        let band_index = state.band.index();
+        if self.selected(Id::Bands) != band_index {
+            let _ = self.app.attr(
+                &Id::Bands,
+                Attribute::Value,
+                AttrValue::Payload(PropPayload::Single(PropValue::Usize(band_index))),
+            );
+            changed = true;
+        }
+
+        if changed {
+            self.refresh_gauges();
+            self.redraw = true;
+        }
     }
 
     fn cycle_timer(&mut self) {
@@ -470,7 +569,7 @@ impl App {
         ]);
         let status = self.status_line();
         let help = Line::from(Span::styled(
-            "space play  tab pane  ↑↓ select  +− vol  , . master  t timer  q quit",
+            "space play  tab  ↑↓ select  +− vol  ,. master  t timer  d detach  q quit",
             Style::new().fg(DIM),
         ));
 
@@ -533,6 +632,7 @@ fn main() -> Result<()> {
             play_background(parse_band_arg(&args, 2)?)
         }
         "stop" => stop_background(),
+        "pause" => pause_background(),
         "status" => status_background(),
         "tui" => run_tui(),
         "__daemon" => {
@@ -548,11 +648,6 @@ fn main() -> Result<()> {
 }
 
 fn run_tui() -> Result<()> {
-    #[cfg(target_os = "macos")]
-    if let Some(pid) = process::running_pid() {
-        bail!("backgrounder is running in the menu bar (pid {pid}); run 'backgrounder stop' first");
-    }
-
     let mut app = App::new()?;
     app.draw();
 
@@ -567,11 +662,21 @@ fn run_tui() -> Result<()> {
         }
 
         app.tick_timer();
+        app.poll_remote();
 
         if app.redraw {
             app.draw();
             app.redraw = false;
         }
+    }
+
+    let remote = app.audio.is_remote();
+    let detached = app.detached;
+    drop(app);
+
+    #[cfg(target_os = "macos")]
+    if remote && !detached {
+        process::stop()?;
     }
 
     Ok(())
@@ -635,6 +740,16 @@ fn stop_background() -> Result<()> {
 }
 
 #[cfg(target_os = "macos")]
+fn pause_background() -> Result<()> {
+    process::pause()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn pause_background() -> Result<()> {
+    bail!("background mode is only available on macOS")
+}
+
+#[cfg(target_os = "macos")]
 fn status_background() -> Result<()> {
     process::status()
 }
@@ -660,12 +775,14 @@ fn print_help() {
 backgrounder — lightweight background audio for focus, meditation and sleep
 
 USAGE:
-  backgrounder start [binaural]  run in the macOS menu bar, paused
-  backgrounder play [binaural]   run in the macOS menu bar, playing
+  backgrounder start [binaural]  run in the menu bar (paused unless binaural)
+  backgrounder play [binaural]   run in the menu bar, playing
+  backgrounder pause             pause the background instance
   backgrounder stop              stop the background instance
   backgrounder status            check whether it is running
-  backgrounder tui               run the terminal interface
+  backgrounder tui               run or attach the terminal interface
 
+start with a binaural begins playing; start alone stays paused.
 binaural: delta, theta, alpha, beta or gamma (default alpha)
 
 The background instance shows a frequency icon in the menu bar.

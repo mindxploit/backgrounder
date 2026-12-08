@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 
+use crate::control;
 use crate::dsp::{Band, DEFAULT_BAND};
 
 fn app_dir() -> PathBuf {
@@ -23,6 +24,10 @@ fn app_dir() -> PathBuf {
 
 pub fn pid_path() -> PathBuf {
     app_dir().join("backgrounder.pid")
+}
+
+pub fn control_socket_path() -> PathBuf {
+    app_dir().join("control.sock")
 }
 
 fn log_path() -> PathBuf {
@@ -65,27 +70,66 @@ pub fn write_pid_file() -> Result<()> {
 
 pub fn remove_pid_file() {
     let _ = fs::remove_file(pid_path());
+    let _ = fs::remove_file(control_socket_path());
 }
 
 pub fn start(initial_band: Option<Band>) -> Result<()> {
-    launch(initial_band, false)
+    if running_pid().is_some() {
+        if initial_band.is_some() {
+            return play(initial_band);
+        }
+        println!("backgrounder is already running");
+        return Ok(());
+    }
+    launch(initial_band, initial_band.is_some(), false)
 }
 
 pub fn play(initial_band: Option<Band>) -> Result<()> {
     if running_pid().is_some() {
-        stop()?;
+        return play_existing(initial_band);
     }
-    launch(initial_band, true)
+    launch(initial_band, true, false)
 }
 
-fn launch(initial_band: Option<Band>, playing: bool) -> Result<()> {
+pub fn pause() -> Result<()> {
+    if running_pid().is_none() {
+        println!("backgrounder is not running");
+        return Ok(());
+    }
+    control::Client::connect()?.send("pause")?;
+    println!("backgrounder paused");
+    Ok(())
+}
+
+/// Used by the TUI's detach action; no console chatter while the TUI owns the screen.
+pub fn start_quiet(initial_band: Option<Band>) -> Result<()> {
+    if running_pid().is_some() {
+        return Ok(());
+    }
+    launch(initial_band, false, true)
+}
+
+fn play_existing(initial_band: Option<Band>) -> Result<()> {
+    let mut client = control::Client::connect()?;
+    if let Some(band) = initial_band {
+        client.send(&format!("band {}", band.index()))?;
+    }
+    client.send("play")?;
+    let state = client.status()?;
+    println!("backgrounder playing (deep brown + {})", state.band.name());
+    Ok(())
+}
+
+fn launch(initial_band: Option<Band>, playing: bool, quiet: bool) -> Result<()> {
     if let Some(pid) = running_pid() {
-        if initial_band.is_some() {
-            println!(
-                "backgrounder is already running (pid {pid}); stop it first to change the binaural"
-            );
-        } else {
-            println!("backgrounder is already running (pid {pid})");
+        if !quiet {
+            if initial_band.is_some() {
+                println!(
+                    "backgrounder is already running (pid {pid}); stop it first to change the binaural"
+                );
+            } else {
+                println!("backgrounder is already running (pid {pid})");
+            }
         }
         return Ok(());
     }
@@ -130,15 +174,17 @@ fn launch(initial_band: Option<Band>, playing: bool) -> Result<()> {
         if let Some(pid) = read_pid()
             && process_alive(pid)
         {
-            println!(
-                "backgrounder started in the menu bar (pid {pid}, {}, deep brown + {})",
-                if playing { "playing" } else { "paused" },
-                initial_band.unwrap_or(DEFAULT_BAND).name()
-            );
-            if playing {
-                println!("click the frequency icon to adjust it");
-            } else {
-                println!("click the frequency icon to play and adjust it");
+            if !quiet {
+                println!(
+                    "backgrounder started in the menu bar (pid {pid}, {}, deep brown + {})",
+                    if playing { "playing" } else { "paused" },
+                    initial_band.unwrap_or(DEFAULT_BAND).name()
+                );
+                if playing {
+                    println!("click the frequency icon to adjust it");
+                } else {
+                    println!("click the frequency icon to play and adjust it");
+                }
             }
             return Ok(());
         }
@@ -185,7 +231,19 @@ pub fn stop() -> Result<()> {
 
 pub fn status() -> Result<()> {
     match running_pid() {
-        Some(pid) => println!("backgrounder is running (pid {pid})"),
+        Some(pid) => {
+            if let Ok(mut client) = control::Client::connect()
+                && let Ok(state) = client.status()
+            {
+                println!(
+                    "backgrounder is running (pid {pid}, {}, deep brown + {})",
+                    if state.playing { "playing" } else { "paused" },
+                    state.band.name()
+                );
+                return Ok(());
+            }
+            println!("backgrounder is running (pid {pid})");
+        }
         None => println!("backgrounder is not running"),
     }
     Ok(())

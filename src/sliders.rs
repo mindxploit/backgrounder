@@ -39,8 +39,8 @@ impl VolumeTarget {
     }
 }
 
-/// Add labelled slider rows to `menu` and return the retained action target.
-pub fn install(menu: &Menu, controls: Arc<Controls>) -> Result<Retained<VolumeTarget>> {
+/// Add labelled slider rows to `menu` and return handles for syncing them.
+pub fn install(menu: &Menu, controls: Arc<Controls>) -> Result<VolumeSliders> {
     let mtm = MainThreadMarker::new()
         .ok_or_else(|| anyhow!("menu sliders created off the main thread"))?;
     let target = VolumeTarget::new(mtm, controls.clone());
@@ -59,6 +59,7 @@ pub fn install(menu: &Menu, controls: Arc<Controls>) -> Result<Retained<VolumeTa
         ("Beats", controls.beat_volume()),
         ("Master", controls.master_volume()),
     ];
+    let mut sliders = Vec::with_capacity(rows.len());
 
     for (tag, (name, value)) in rows.iter().enumerate() {
         let row = NSView::new(mtm);
@@ -95,9 +96,30 @@ pub fn install(menu: &Menu, controls: Arc<Controls>) -> Result<Retained<VolumeTa
         item.setEnabled(true);
         item.setView(Some(&row));
         menu.addItem(&item);
+        sliders.push(slider);
     }
 
-    Ok(target)
+    let sliders: [Retained<NSSlider>; 3] = sliders
+        .try_into()
+        .map_err(|_| anyhow!("expected three volume sliders"))?;
+
+    Ok(VolumeSliders {
+        _target: target,
+        sliders,
+    })
+}
+
+pub struct VolumeSliders {
+    _target: Retained<VolumeTarget>,
+    sliders: [Retained<NSSlider>; 3],
+}
+
+impl VolumeSliders {
+    pub fn sync(&self, controls: &Controls) {
+        self.sliders[0].setDoubleValue(controls.noise_volume() as f64);
+        self.sliders[1].setDoubleValue(controls.beat_volume() as f64);
+        self.sliders[2].setDoubleValue(controls.master_volume() as f64);
+    }
 }
 
 fn apply_volume(controls: &Controls, tag: isize, value: f64) {

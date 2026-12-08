@@ -340,6 +340,29 @@ fn master_to_gain(percent: u8) -> f32 {
     percent.min(100) as f32 / 100.0
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AudioState {
+    pub playing: bool,
+    pub noise: NoiseKind,
+    pub band: Band,
+    pub noise_volume: u8,
+    pub beat_volume: u8,
+    pub master_volume: u8,
+}
+
+impl AudioState {
+    pub fn from_controls(controls: &Controls) -> Self {
+        Self {
+            playing: controls.playing(),
+            noise: controls.noise(),
+            band: controls.band(),
+            noise_volume: controls.noise_volume(),
+            beat_volume: controls.beat_volume(),
+            master_volume: controls.master_volume(),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
